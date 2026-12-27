@@ -1,76 +1,53 @@
 # HELLO 2027
 
-A Next.js 16 App Router celebration site.
+A Next.js 16.5.3 App Router celebration site.
 
 ## Local development
 
-1. Install dependencies with `npm ci`.
+1. Install dependencies with `npm ci --include=dev`.
 2. Copy `.env.example` to `.env.local`.
 3. Set `NEXT_PUBLIC_APP_URL=http://localhost:3000`.
 4. Run `npm run dev` and open <http://localhost:3000>.
 
-The current frontend uses `NEXT_PUBLIC_APP_URL` for its sitemap and robots metadata. Other integrations listed in earlier environment examples are not implemented in this repository.
+## Render frontend
 
-## Netlify frontend
+Deploy this repository as a Render **Node Web Service**, not a static site. The Next.js server handles the App Router and server-rendered routes.
 
-The project is configured for Netlify in `netlify.toml`:
-
-- Build command: `npm run build`
-- Publish directory: `.next`
-- Framework: Next.js, detected by Netlify
-
-Netlify's managed Next.js integration uses its OpenNext adapter. Do not add a static-export setting, an SPA catch-all redirect, or pin the legacy Next.js runtime plugin: the adapter handles Next.js routing and server features. The installed Next.js version is 16.5.3; Netlify documents support for current stable Next.js versions, App Router, SSR, Cache Components, Route Handlers, and image optimization.
-
-In the Netlify site settings, configure:
-
-| Variable | Value |
+| Render setting | Value |
 | --- | --- |
-| `NEXT_PUBLIC_APP_URL` | The exact production Netlify site URL or custom domain, including `https://` and without a trailing slash. This is used to generate sitemap and robots URLs. |
-| `NEXT_PUBLIC_APP_NAME` | `HELLO 2027` (currently optional and not read by the source). |
-| `NEXT_PUBLIC_SOCKET_URL` | Only if a Socket.IO client is implemented: the public HTTPS/WSS origin for the Render service. It is not currently read by the frontend. |
+| Root directory | Repository root |
+| Build command | `npm ci --include=dev && npm run build` |
+| Start command | `npm start` |
+| Node.js | Render currently defaults to `26.15.1`; optionally pin `NODE_VERSION=26.15.1` in the service environment. |
+| Health check path | `/` |
 
-Set `NEXT_PUBLIC_APP_URL` independently for Netlify deploy contexts if previews need their own canonical URL. Do not put database passwords, authentication secrets, Cloudinary API secrets, or admin passwords in Netlify variables.
+The build must include dev dependencies: TypeScript and `@types/node` are needed by Next.js during its production build. The Tailwind Turbopack loader is a production dependency so it is available to the configured build. Do not use a production-only install for the build.
 
-## Render backend
+Render supplies `PORT`; do not hardcode a port. The existing `start` script runs `next start`. Set `NEXT_PUBLIC_APP_URL` to the exact assigned Render service URL (HTTPS, no trailing slash) in the Render environment before building so sitemap and robots metadata use the production URL.
 
-There is no backend server, API route, Socket.IO server, or Render service configuration in this repository. Do not deploy this Next.js frontend as the Render backend. The existing Party Lounge works only between tabs in the same browser using `BroadcastChannel`; it does not connect to Socket.IO.
+The repository also contains a historical `netlify.toml`; Render does not use it. No Render Blueprint is included because this repository is frontend-only and the existing Render service should be configured in its dashboard rather than creating a duplicate service.
 
-When a separate backend service is available, set its Render environment variables there (and in that backend's local development environment), not in the frontend:
+## Existing functionality and integration limits
 
-| Variable | Purpose |
-| --- | --- |
-| `MONGODB_URI` | MongoDB Atlas connection string. |
-| `AUTH_SECRET` | Backend-only signing/encryption secret; generate a strong random value. |
-| `CLOUDINARY_CLOUD_NAME` | Cloudinary account name. |
-| `CLOUDINARY_API_KEY` | Cloudinary API key. |
-| `CLOUDINARY_API_SECRET` | Cloudinary API secret. |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Optional first-admin bootstrap credentials, only if the backend implements that feature. |
-| `CORS_ORIGIN` | Exact allowed frontend origin(s), e.g. the production Netlify domain and any custom domain. The backend must enforce this for HTTP APIs and its Socket.IO handshake. |
-| `SOCKET_SERVER_SECRET` | Optional backend-only secret if the Socket.IO implementation requires service authentication. |
+The source contains the frontend only. There are no backend API routes or separate server, authentication/session implementation, MongoDB operations, Cloudinary upload implementation, or Socket.IO client/server. Do not create a second Render backend service from this repository.
 
-Use the actual URLs assigned by Netlify and Render; this repository does not establish either production hostname. Once wired into a frontend client, the Render API base URL and Socket.IO URL must be configured separately as public frontend environment variables (for example `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SOCKET_URL`). No API base URL variable is consumed by the current app.
+The existing browser-side experiences remain local to the user's device:
 
-Keep local backend secrets in the separate backend project's ignored local environment file. Set Render values in the Render dashboard. Never prefix private credentials with `NEXT_PUBLIC_`.
+- Greeting design, templates, local drafts, browser photo selection/editing, PNG/JPG export, and share links.
+- Wish Wall entries and moderation, resolutions, and time capsules using browser storage.
+- Memory Lane photos/videos using temporary browser object URLs.
+- Party Lounge messaging between tabs in the same browser via `BroadcastChannel`.
+- Countdown, world celebration, fireworks, sound, and personality quiz.
 
-## Build and deployment
+Greeting links encode design text/settings in the URL; they do not upload photos or persist designs on a server. The greeting studio's local suggestion is not AI-generated. MongoDB, Cloudinary, authentication, and cross-device Socket.IO features are not connected in this repository.
 
-Run the local checks:
+No backend secrets are required by the current source. Keep any future MongoDB, Cloudinary, authentication, or socket credentials server-side and add environment variables only when implemented backend code consumes them.
+
+## Local checks
 
 ```sh
+npm ci --include=dev
 npm run typecheck
 npm run lint
 npm run build
 ```
-
-To deploy the frontend, connect the repository to Netlify and use the build and publish settings above. Set `NEXT_PUBLIC_APP_URL` in the Netlify dashboard before the production build, then assign/verify the production domain. Deploy the backend separately to Render only when its source code and start command are available; allow the exact Netlify domain in its CORS and Socket.IO origin checks. No deployment, commit, or push is performed by this configuration change.
-
-## Current functionality and verification limits
-
-The source currently contains the frontend routes and browser-side experiences only. In particular:
-
-- No application API or authentication endpoints are present.
-- Memory uploads use temporary browser object URLs; they do not upload to Cloudinary.
-- MongoDB, Cloudinary, authentication, and Socket.IO are not connected in this repository.
-- A production build can validate Next.js compilation and prerendering, but cannot verify those absent backend integrations.
-
-Credential-shaped values that were previously present in `.env.example` have been removed. If any were real or previously used, rotate the MongoDB and Cloudinary credentials and admin password before deployment. This frontend does not consume those credentials; they belong only in the backend's private environment.
