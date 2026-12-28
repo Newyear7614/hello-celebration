@@ -42,6 +42,8 @@ export function SiteFooter() {
       </Container>
       <div className="border-t border-white/5 py-4 text-center text-xs text-white/40">
         © 2026–2027 {BRAND.fullName}. Celebration experience.
+        <br />
+        Designed By Abhinav Yadav
       </div>
     </footer>
   );
